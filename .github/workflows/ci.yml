@@ -1,30 +1,45 @@
-name: CI to Docker Hub 
+name: CI to Docker Hub
 
 on:
   push:
-    branches: [ "main" ] # Chạy mỗi khi bạn push code lên branch main
+    branches: [ "main" ] 
 
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
+      # BƯỚC 1: Tải bản build chính thức của Mattermost để có file binary thực hiện lệnh COPY
+      - name: Download and Prepare Mattermost Binary
+        run: |
+          mkdir -p bin
+          echo "Downloading Mattermost binary..."
+          curl -L https://releases.mattermost.com/9.5.2/mattermost-team-9.5.2-linux-amd64.tar.gz | tar -xz
+          # Di chuyển file thực thi vào thư mục bin/ để Dockerfile nhìn thấy
+          cp mattermost/bin/mattermost bin/
+          echo "Binary is ready in ./bin/mattermost"
+          # Xóa thư mục giải nén tạm để tiết kiệm dung lượng runner
+          rm -rf mattermost
+
+      # BƯỚC 2: Đăng nhập vào Docker Hub sử dụng Secrets
       - name: Login to Docker Hub
-        uses: docker/login-action@v2
+        uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      # BƯỚC 3: Build Image từ Dockerfile và Push lên Docker Hub
       - name: Build and push Docker image
-        uses: docker/build-push-action@v4
+        uses: docker/build-push-action@v5
         with:
           context: .
           push: true
+          # Tự động lấy username từ secret để tạo tag image
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/mattermost-app:latest
 
-      # Bước này là để báo cho Jenkins (Webhook)
-      - name: Trigger Jenkins
+      # BƯỚC 4: Bắn tín hiệu Webhook sang cho Jenkins (CD)
+      - name: Trigger Jenkins Webhook
         run: |
-          curl -X POST "http://98.85.250.58:8080/generic-webhook-trigger/invoke?token=my-secret-token"
+          curl -X POST "http://98.85.250.58:8080/generic-webhook-trigger/invoke?token=docker-ans-token"

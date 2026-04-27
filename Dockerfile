@@ -12,7 +12,7 @@ WORKDIR /mattermost
 
 # 4. Copy mã nguồn hoặc file thực thi từ máy bạn (hoặc từ CI) vào container
 # Ví dụ: Copy file binary của mattermost đã được CI build xong
-#COPY ./bin/mattermost /mattermost/bin/
+COPY ./bin/mattermost /mattermost/bin/
 
 # 5. Mở cổng để truy cập (Mattermost mặc định chạy port 8065)
 EXPOSE 8065
